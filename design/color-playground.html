@@ -1,0 +1,467 @@
+<title>Balance Color Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="darkreader-lock">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Lexend:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+/* Layout: tool chrome (deliberately dark only) with controls in a left rail, live previews of the real Balance screens on the right, generated tokens below. */
+:root {
+  --ui-bg: #121318;
+  --ui-panel: #1B1D24;
+  --ui-raised: #242731;
+  --ui-line: #2F3340;
+  --ui-text: #ECEDF2;
+  --ui-muted: #9A9FB0;
+  --ui-accent: #FFB547;
+  --font-display: 'Bricolage Grotesque', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Lexend', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --font-math: 'STIX Two Text', 'Cambria Math', Cambria, 'Times New Roman', serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--ui-bg); color: var(--ui-text); font: 400 14px/1.5 var(--font-body); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+
+.shell { display: grid; grid-template-columns: 330px minmax(0, 1fr); min-height: 100vh; }
+.rail { background: var(--ui-panel); border-right: 1px solid var(--ui-line); padding-block: 22px 40px; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: 18px; display: flex; flex-direction: column; gap: 22px; }
+.rail h1 { margin: 0; font: 800 24px/1.1 var(--font-display); letter-spacing: -.02em; text-wrap: balance; }
+.rail p.sub { margin: 6px 0 0; color: var(--ui-muted); font-size: 13px; }
+.label { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ui-muted); margin-bottom: 8px; display: block; }
+
+.swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sw { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 8px; border-radius: 10px; border: 1px solid var(--ui-line); background: var(--ui-raised); }
+.sw.on { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+.sw .chips { display: flex; height: 26px; border-radius: 6px; overflow: hidden; }
+.sw .chips i { flex: 1; }
+.sw .chips i.paper { flex: 1.6; }
+.sw .nm { font-size: 12.5px; font-weight: 600; line-height: 1.2; }
+
+.seg { display: inline-flex; border: 1px solid var(--ui-line); border-radius: 9px; overflow: hidden; background: var(--ui-raised); }
+.seg button { border: 0; background: transparent; padding: 7px 14px; font-weight: 600; font-size: 13px; color: var(--ui-muted); }
+.seg button.on { background: var(--ui-accent); color: #1B1406; }
+
+.tune { display: grid; gap: 6px; }
+.tune .row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13px; }
+.tune input[type=color] { width: 28px; height: 28px; padding: 0; border: 1px solid var(--ui-line); border-radius: 7px; background: none; }
+.tune input[type=color]::-webkit-color-swatch-wrapper { padding: 2px; }
+.tune input[type=color]::-webkit-color-swatch { border: 0; border-radius: 5px; }
+.tune code { font: 12px var(--font-mono); color: var(--ui-muted); }
+.tune .mod code { color: var(--ui-accent); }
+details summary { cursor: pointer; font-weight: 600; font-size: 13px; padding: 4px 0; }
+.mini-btn { border: 1px solid var(--ui-line); background: var(--ui-raised); border-radius: 8px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; }
+
+.main { min-width: 0; padding-block: 22px 40px; padding-left: 22px; padding-right: max(22px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 20px; }
+.mainhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mainhead h2 { margin: 0; font: 800 28px/1.1 var(--font-display); letter-spacing: -.02em; }
+.mainhead .note { color: var(--ui-muted); font-size: 13px; }
+.previews { display: grid; gap: 16px; }
+.previews.both { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.out { background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 12px; padding: 16px 18px; }
+.out .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.out p { margin: 0 0 10px; color: var(--ui-text); max-width: 80ch; }
+.out pre { margin: 0; max-height: 300px; overflow: auto; background: var(--ui-bg); border: 1px solid var(--ui-line); border-radius: 8px; padding: 12px; font: 12px/1.55 var(--font-mono); color: #CFD3DE; white-space: pre; }
+.copy { border: 0; background: var(--ui-accent); color: #1B1406; border-radius: 9px; padding: 8px 16px; font-weight: 700; }
+
+/* ===== Balance preview (mirrors css/app.css, driven by the same tokens) ===== */
+.pv { background: var(--paper); color: var(--ink); border-radius: 14px; border: 1px solid var(--ui-line); padding: 16px; font-family: var(--font-body); display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; }
+.previews.both .pv { grid-template-columns: 1fr; }
+.pv-tag { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.pane { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; min-width: 0; }
+.pane.wide { grid-column: 1 / -1; }
+.previews.both .pane.wide { grid-column: auto; }
+.m { font-family: var(--font-math); font-variant-numeric: lining-nums; }
+.m .x { font-style: italic; color: var(--x); padding-right: .04em; }
+.m .y { font-style: italic; color: var(--y); padding-right: .04em; }
+.m .o { margin: 0 .26em; }
+
+.stage { background: var(--paper); }
+.bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+.ib { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; color: var(--ink); }
+.ib svg { width: 15px; height: 15px; }
+.track { flex: 1; display: flex; gap: 5px; }
+.track i { flex: 1; height: 6px; border-radius: 3px; background: var(--line); max-width: 40px; }
+.track i.done { background: var(--good); } .track i.rough { background: var(--x); } .track i.now { background: var(--move); }
+.pill { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--sel-bg); color: var(--muted); white-space: nowrap; }
+.pill.move { background: var(--move-bg); color: var(--move); }
+.pill.good { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
+.pill.bad { background: var(--bad-bg); color: var(--bad); }
+.pill.x { background: color-mix(in srgb, var(--x) 14%, transparent); color: var(--x); }
+.hintb { display: inline-flex; gap: 5px; align-items: center; padding: 0 10px; height: 32px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--x); font-weight: 600; font-size: 12px; }
+.hintb svg { width: 14px; height: 14px; }
+
+.eqgrid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 6px 14px 0; }
+.eqgrid > .l { justify-self: end; } .eqgrid > .r { justify-self: start; } .eqgrid > .e { justify-self: center; padding: 0 .3em; font-family: var(--font-math); }
+.h { font-size: 20px; color: var(--muted); white-space: nowrap; }
+.h .x { color: color-mix(in srgb, var(--x) 75%, var(--muted)); } .h .y { color: color-mix(in srgb, var(--y) 75%, var(--muted)); }
+.mv { font-size: 15px; color: var(--move); font-family: var(--font-math); border-bottom: 2px solid color-mix(in srgb, var(--move) 45%, transparent); padding-bottom: 2px; }
+.c { font-size: clamp(30px, 3.6vw, 46px); white-space: nowrap; padding-top: 6px; }
+.previews.both .c { font-size: clamp(24px, 2.4vw, 36px); }
+.tok { display: inline-flex; align-items: center; padding: .02em .1em; border-radius: .16em; }
+.tok.pending { color: var(--move); background: var(--move-bg); box-shadow: inset 0 -.06em 0 var(--move); }
+.tok.sel { background: var(--sel-bg); box-shadow: inset 0 0 0 .05em var(--ink); }
+.beam { grid-column: 1 / -1; position: relative; height: 28px; margin-top: 2px; }
+.beam .bl { position: absolute; left: 4%; right: 4%; top: 4px; height: 5px; border-radius: 3px; background: var(--beam); }
+.beam .pv0 { position: absolute; left: 50%; top: 9px; width: 28px; height: 18px; transform: translateX(-50%); background: var(--beam); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.beam.won .bl, .beam.won .pv0 { background: var(--good); }
+.status { text-align: center; color: var(--muted); font-size: 14px; padding: 6px 14px 14px; margin: 0; }
+.status.good { color: var(--good); font-weight: 600; }
+
+.tray { padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; background: var(--card); }
+.tray .main2 { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.eyebrow { font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.lead { font: 700 17px/1.2 var(--font-display); display: block; }
+.ops { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.op { height: 44px; border-radius: 11px; border: 2px solid var(--line); background: var(--key); font-family: var(--font-math); font-size: 24px; box-shadow: 0 3px 0 var(--key-edge); color: var(--ink); }
+.op.on { border-color: var(--move); background: var(--move-bg); color: var(--move); }
+.prev { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 4px 12px; border-radius: 11px; border: 2px dashed var(--line); }
+.prev .m { font-size: 28px; color: var(--move); }
+.prev .both { margin-left: auto; font-size: 11px; color: var(--muted); text-align: right; line-height: 1.25; }
+.primary { border: 0; border-radius: 12px; padding: 11px 18px; font-weight: 600; font-size: 15px; background: var(--move); color: var(--on-move); box-shadow: 0 3px 0 color-mix(in srgb, var(--move) 60%, #000); }
+.keypad { display: grid; grid-template-columns: repeat(4, 46px); gap: 6px; }
+.key { height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--key); font-family: var(--font-math); font-size: 20px; box-shadow: 0 3px 0 var(--key-edge); display: grid; place-items: center; color: var(--ink); }
+.key.press { background: var(--key-press); transform: translateY(2px); box-shadow: 0 1px 0 var(--key-edge); }
+.key.fn { font-family: var(--font-body); font-size: 13px; color: var(--muted); }
+.key.vk { font-style: italic; font-size: 22px; height: auto; }
+.key.xk { color: var(--x); grid-column: 4; grid-row: 1 / span 2; }
+.key.yk { color: var(--y); grid-column: 4; grid-row: 3 / span 2; }
+.key.xk.on { background: color-mix(in srgb, var(--x) 16%, var(--key)); border-color: var(--x); }
+
+.home { padding: 14px; display: grid; gap: 8px; background: var(--paper); }
+.home h3 { margin: 0 0 2px; font: 800 20px/1.1 var(--font-display); letter-spacing: -.02em; }
+.skill { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 2px 12px; align-items: center; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.ring { grid-row: 1 / span 3; width: 44px; height: 44px; position: relative; }
+.ring svg { width: 44px; height: 44px; transform: rotate(-90deg); }
+.ring .num { position: absolute; inset: 0; display: grid; place-items: center; font: 800 15px var(--font-display); }
+.skill .nm { font-weight: 600; font-size: 13.5px; line-height: 1.2; }
+.skill .sm { font-size: 16px; }
+.start { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.start b { font: 750 18px/1.1 var(--font-display); display: block; }
+.start span { font-size: 12px; color: var(--muted); }
+
+.solved { padding: 14px; display: grid; gap: 8px; background: var(--card); }
+.solved h4 { margin: 0; font: 800 24px/1.1 var(--font-display); color: var(--good); }
+.solved .ans { font-size: 30px; }
+.check { font-size: 15px; color: var(--muted); }
+.check .xv { color: var(--x); } .check .yv { color: var(--y); }
+.chips2 { display: flex; flex-wrap: wrap; gap: 6px; }
+.err { font-size: 13px; padding: 8px 10px; border-radius: 10px; background: var(--bad-bg); color: var(--bad); }
+
+@media (max-width: 980px) {
+  .shell { grid-template-columns: 1fr; }
+  .rail { border-right: 0; border-bottom: 1px solid var(--ui-line); padding-right: max(18px, env(safe-area-inset-right, 0px)); }
+  .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .previews.both { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .pv { grid-template-columns: 1fr; padding: 10px; }
+  .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tray { grid-template-columns: 1fr; }
+  .keypad { justify-content: center; }
+}
+</style>
+
+<div class="shell">
+  <aside class="rail">
+    <div>
+      <h1>Balance Color Lab</h1>
+      <p class="sub">Pick a scheme and compare light and dark. Fine-tune any color, then copy the tokens back to Claude.</p>
+    </div>
+    <div>
+      <span class="label">Scheme</span>
+      <div class="swatches" id="swatches"></div>
+    </div>
+    <div>
+      <span class="label">Show</span>
+      <div class="seg" id="modeSeg">
+        <button data-mode="light">Light</button><button data-mode="dark">Dark</button><button data-mode="both">Side by side</button>
+      </div>
+    </div>
+    <details id="tuneBox">
+      <summary>Fine-tune colors</summary>
+      <div style="margin:10px 0 8px" class="seg" id="editSeg"><button data-edit="light">Light</button><button data-edit="dark">Dark</button></div>
+      <div class="tune" id="tune"></div>
+      <div style="margin-top:10px"><button class="mini-btn" id="resetTune">Reset this scheme</button></div>
+    </details>
+  </aside>
+
+  <main class="main">
+    <div class="mainhead">
+      <h2 id="schemeName">Scheme</h2>
+      <span class="note" id="schemeNote"></span>
+    </div>
+    <div class="previews" id="previews"></div>
+    <section class="out">
+      <div class="top"><span class="label" style="margin:0">Prompt for Claude</span><button class="copy" id="copy">Copy</button></div>
+      <p id="promptText"></p>
+      <pre id="cssOut"></pre>
+    </section>
+  </main>
+</div>
+
+<script>
+// Each scheme: the core colors per mode. Tints (--move-bg, --sel-bg, --bad-bg) and --shadow are derived.
+const SCHEMES = {
+  'Navy & Marigold': {
+    note: 'Deep navy ink, cobalt actions, marigold x and magenta y.',
+    light: { paper: '#F4F6FB', card: '#FFFFFF', ink: '#14213D', muted: '#5B6478', line: '#D5DBE8', x: '#C26100', y: '#C2187A', move: '#2546C7', 'on-move': '#FFFFFF', good: '#A86B00', bad: '#C81E4A', key: '#FFFFFF', 'key-edge': '#C6CEDF', 'key-press': '#E8ECF5', beam: '#9AA6BE' },
+    dark: { paper: '#0F1629', card: '#18213A', ink: '#EEF1F8', muted: '#9AA3B8', line: '#2A3552', x: '#FFB23E', y: '#F06BB5', move: '#7C9BFF', 'on-move': '#0F1629', good: '#F5C451', bad: '#FF7A90', key: '#1E2945', 'key-edge': '#0A0F1E', 'key-press': '#27345A', beam: '#3A4668' },
+  },
+  'Plum & Coral': {
+    note: 'Plum buttons, coral x, cornflower y. Soft and warm.',
+    light: { paper: '#FBF5F7', card: '#FFFFFF', ink: '#2D1B33', muted: '#6E5A72', line: '#E8D7DF', x: '#E8482E', y: '#2F6FDB', move: '#7A2E8E', 'on-move': '#FFFFFF', good: '#B26F00', bad: '#C2185B', key: '#FFFFFF', 'key-edge': '#DCC5D2', 'key-press': '#F4E7EE', beam: '#B9A0B6' },
+    dark: { paper: '#1C1220', card: '#281A2E', ink: '#F6ECF4', muted: '#B49FB5', line: '#3D2A44', x: '#FF8A70', y: '#7FB2FF', move: '#D18BE8', 'on-move': '#1C1220', good: '#F2C14E', bad: '#FF7DA6', key: '#31213A', 'key-edge': '#120A15', 'key-press': '#3D2A48', beam: '#5A4562' },
+  },
+  'Ink & Tomato': {
+    note: 'Black-and-white notebook with tomato x and blue y. Very calm.',
+    light: { paper: '#F6F6F4', card: '#FFFFFF', ink: '#1A1A1A', muted: '#61615C', line: '#DCDCD6', x: '#E0362A', y: '#1F5FBF', move: '#1A1A1A', 'on-move': '#FFFFFF', good: '#B57400', bad: '#B0236A', key: '#FFFFFF', 'key-edge': '#CFCFC8', 'key-press': '#EEEEE9', beam: '#A3A39C' },
+    dark: { paper: '#151515', card: '#202020', ink: '#F2F2EE', muted: '#A3A39D', line: '#333331', x: '#FF6A55', y: '#6EA8FF', move: '#F2F2EE', 'on-move': '#151515', good: '#FFC247', bad: '#FF7AA2', key: '#262626', 'key-edge': '#0A0A0A', 'key-press': '#303030', beam: '#4A4A47' },
+  },
+  'Slate & Sky': {
+    note: 'Cool slate with sky-blue actions, orange x, violet y.',
+    light: { paper: '#F1F4F8', card: '#FFFFFF', ink: '#1E293B', muted: '#5B6B80', line: '#D3DCE6', x: '#EA580C', y: '#9333EA', move: '#0369A1', 'on-move': '#FFFFFF', good: '#A16207', bad: '#DC2626', key: '#FFFFFF', 'key-edge': '#C8D3DF', 'key-press': '#E6ECF3', beam: '#94A3B8' },
+    dark: { paper: '#0F172A', card: '#1A2337', ink: '#E2E8F0', muted: '#94A3B8', line: '#2B3850', x: '#FB923C', y: '#C084FC', move: '#38BDF8', 'on-move': '#0F172A', good: '#FACC15', bad: '#F87171', key: '#1F2A40', 'key-edge': '#080D18', 'key-press': '#2A3752', beam: '#475569' },
+  },
+  'Berry Pop': {
+    note: 'Raspberry buttons, orange x, bright blue y, violet success.',
+    light: { paper: '#FDF4F8', card: '#FFFFFF', ink: '#3B0A2A', muted: '#7A4F68', line: '#F0D5E3', x: '#EA580C', y: '#0284C7', move: '#BE185D', 'on-move': '#FFFFFF', good: '#7C3AED', bad: '#B91C1C', key: '#FFFFFF', 'key-edge': '#E7C3D6', 'key-press': '#FBE7F1', beam: '#C997B3' },
+    dark: { paper: '#1F0A16', card: '#2C1222', ink: '#FCE7F3', muted: '#C9A1B8', line: '#45203A', x: '#FDBA74', y: '#7DD3FC', move: '#F472B6', 'on-move': '#1F0A16', good: '#C4B5FD', bad: '#FCA5A5', key: '#361A2B', 'key-edge': '#12050D', 'key-press': '#452236', beam: '#6B3A58' },
+  },
+  'Sunset': {
+    note: 'Peach paper, rose buttons, orange x, indigo y, gold success.',
+    light: { paper: '#FFF4EC', card: '#FFFFFF', ink: '#3A1F14', muted: '#7D5A4B', line: '#F1DACB', x: '#D9480F', y: '#4C3FD1', move: '#C92A6D', 'on-move': '#FFFFFF', good: '#A86A00', bad: '#B42318', key: '#FFFFFF', 'key-edge': '#EBCDB9', 'key-press': '#FCEBDD', beam: '#D2AE98' },
+    dark: { paper: '#1E1210', card: '#2B1A17', ink: '#FBEDE4', muted: '#C2A396', line: '#45302A', x: '#FF9156', y: '#9D93FF', move: '#FF6B9E', 'on-move': '#1E1210', good: '#FFD15C', bad: '#FF8A7A', key: '#33201C', 'key-edge': '#0F0807', 'key-press': '#42302A', beam: '#6B4C42' },
+  },
+  'Ocean Blue': {
+    note: 'All blues with an orange x and pink y. Violet success.',
+    light: { paper: '#EFF5FC', card: '#FFFFFF', ink: '#0B2545', muted: '#4F6582', line: '#CFDDEE', x: '#E8590C', y: '#D6336C', move: '#1363DF', 'on-move': '#FFFFFF', good: '#6741D9', bad: '#C92A2A', key: '#FFFFFF', 'key-edge': '#C2D3E8', 'key-press': '#E2ECF8', beam: '#8DA6C4' },
+    dark: { paper: '#071A33', card: '#0F2546', ink: '#E7F0FC', muted: '#93A9C6', line: '#1F3A60', x: '#FF9A4D', y: '#F783AC', move: '#5C9DFF', 'on-move': '#071A33', good: '#B197FC', bad: '#FF8787', key: '#13305A', 'key-edge': '#030C19', 'key-press': '#1B3D6E', beam: '#35557E' },
+  },
+  'Crayon Primary': {
+    note: 'Red x, blue y, sunny yellow buttons. The most playful one.',
+    light: { paper: '#FAFAF7', card: '#FFFFFF', ink: '#1C1C28', muted: '#5E5E6E', line: '#DDDDE4', x: '#E03131', y: '#1971C2', move: '#BF7800', 'on-move': '#1C1C28', good: '#7048E8', bad: '#C2255C', key: '#FFFFFF', 'key-edge': '#D0D0DA', 'key-press': '#F1F1F5', beam: '#A5A5B4' },
+    dark: { paper: '#16161F', card: '#21212D', ink: '#F4F4F8', muted: '#A6A6B8', line: '#34344A', x: '#FF6B6B', y: '#4DABF7', move: '#FCC419', 'on-move': '#16161F', good: '#B197FC', bad: '#F783AC', key: '#282836', 'key-edge': '#0A0A10', 'key-press': '#33334A', beam: '#4C4C64' },
+  },
+  'Grape Soda': {
+    note: 'Lavender paper, grape buttons, orange x, pink y, blue success.',
+    light: { paper: '#F6F3FD', card: '#FFFFFF', ink: '#24124A', muted: '#645A82', line: '#E0D8F3', x: '#E8590C', y: '#D6336C', move: '#6741D9', 'on-move': '#FFFFFF', good: '#1C7ED6', bad: '#C92A2A', key: '#FFFFFF', 'key-edge': '#D3C8EE', 'key-press': '#EEE8FB', beam: '#A799CF' },
+    dark: { paper: '#150D2B', card: '#20163D', ink: '#F1ECFF', muted: '#A99FC8', line: '#33285A', x: '#FFA94D', y: '#F783AC', move: '#9775FA', 'on-move': '#150D2B', good: '#74C0FC', bad: '#FF8787', key: '#281C4A', 'key-edge': '#08041A', 'key-press': '#33265E', beam: '#4D4278' },
+  },
+  'Warm Stone': {
+    note: 'Neutral stone grays, slate buttons, orange x, indigo y.',
+    light: { paper: '#F4F2EF', card: '#FFFFFF', ink: '#292524', muted: '#6B625C', line: '#DEDAD5', x: '#D9480F', y: '#5B3FD1', move: '#334155', 'on-move': '#FFFFFF', good: '#1D5FD1', bad: '#BE123C', key: '#FFFFFF', 'key-edge': '#D3CDC6', 'key-press': '#EEEAE5', beam: '#A8A29E' },
+    dark: { paper: '#1C1917', card: '#292524', ink: '#F5F5F4', muted: '#A8A29E', line: '#3A3532', x: '#FB923C', y: '#A5B4FC', move: '#E7E5E4', 'on-move': '#1C1917', good: '#93C5FD', bad: '#FDA4AF', key: '#2E2A27', 'key-edge': '#0C0A09', 'key-press': '#3A3532', beam: '#57534E' },
+  },
+  'Cherry Cola': {
+    note: 'Cherry buttons, orange x, periwinkle y, gold success.',
+    light: { paper: '#FAF5F3', card: '#FFFFFF', ink: '#2A1215', muted: '#6F5257', line: '#EBD9D6', x: '#E8590C', y: '#3B5BDB', move: '#A61E4D', 'on-move': '#FFFFFF', good: '#A87400', bad: '#E03131', key: '#FFFFFF', 'key-edge': '#E0C9C5', 'key-press': '#F6ECEA', beam: '#BFA3A0' },
+    dark: { paper: '#1A0D0F', card: '#26141A', ink: '#F8EAEC', muted: '#BFA0A5', line: '#3F232A', x: '#FF9A4D', y: '#91A7FF', move: '#F06595', 'on-move': '#1A0D0F', good: '#FFD43B', bad: '#FF8787', key: '#2E1820', 'key-edge': '#0B0405', 'key-press': '#3B212A', beam: '#60404A' },
+  },
+  'High Contrast': {
+    note: 'Pure black and white with strong x and y colors. Easiest to read.',
+    light: { paper: '#FFFFFF', card: '#FFFFFF', ink: '#000000', muted: '#3D3D3D', line: '#8A8A8A', x: '#B42318', y: '#1D3FBF', move: '#000000', 'on-move': '#FFFFFF', good: '#6B21A8', bad: '#A50E0E', key: '#FFFFFF', 'key-edge': '#000000', 'key-press': '#E5E5E5', beam: '#000000' },
+    dark: { paper: '#000000', card: '#0D0D0D', ink: '#FFFFFF', muted: '#CFCFCF', line: '#8A8A8A', x: '#FF9F43', y: '#6FB3FF', move: '#FFFFFF', 'on-move': '#000000', good: '#E3B6FF', bad: '#FF6B6B', key: '#111111', 'key-edge': '#666666', 'key-press': '#222222', beam: '#FFFFFF' },
+  },
+  'Bubblegum & Denim': {
+    note: 'Denim blue buttons, bubblegum y, tangerine x.',
+    light: { paper: '#F5F6FB', card: '#FFFFFF', ink: '#1D2440', muted: '#5A6080', line: '#DADDEC', x: '#D9530A', y: '#C42A80', move: '#3451B2', 'on-move': '#FFFFFF', good: '#9A6B00', bad: '#C2253A', key: '#FFFFFF', 'key-edge': '#CBD0E3', 'key-press': '#EAECF6', beam: '#9EA4C2' },
+    dark: { paper: '#11142A', card: '#1A1F3A', ink: '#EDEFFA', muted: '#9DA3C4', line: '#2C3358', x: '#FFA45C', y: '#FF85C8', move: '#8EA4FF', 'on-move': '#11142A', good: '#FFD166', bad: '#FF8095', key: '#20264A', 'key-edge': '#080A18', 'key-press': '#2B325E', beam: '#3E4672' },
+  },
+  'Midnight Arcade': {
+    note: 'Dark-first neon: electric blue buttons, hot orange x, pink y.',
+    light: { paper: '#F3F2FA', card: '#FFFFFF', ink: '#1A1530', muted: '#5E5878', line: '#DCD8EE', x: '#D95400', y: '#D6247F', move: '#3A2FD9', 'on-move': '#FFFFFF', good: '#0B72C6', bad: '#C2213B', key: '#FFFFFF', 'key-edge': '#CDC8E6', 'key-press': '#ECE9F7', beam: '#A49ECB' },
+    dark: { paper: '#0B0A1A', card: '#15132E', ink: '#F3F1FF', muted: '#A7A2CC', line: '#2A2652', x: '#FF8A3D', y: '#FF5FB0', move: '#6E8BFF', 'on-move': '#0B0A1A', good: '#5CC8FF', bad: '#FF6B81', key: '#1B1840', 'key-edge': '#04030C', 'key-press': '#26225A', beam: '#3A3670' },
+  },
+};
+
+const TOKENS = ['paper', 'card', 'ink', 'muted', 'line', 'x', 'y', 'move', 'on-move', 'good', 'bad', 'key', 'key-edge', 'key-press', 'beam'];
+const TOKEN_LABEL = {
+  paper: 'Page background', card: 'Cards & tray', ink: 'Text', muted: 'Secondary text', line: 'Borders',
+  x: 'The variable x', y: 'The variable y', move: 'Actions (buttons, moves)', 'on-move': 'Text on action buttons',
+  good: 'Success', bad: 'Mistakes', key: 'Keypad keys', 'key-edge': 'Key edge shadow', 'key-press': 'Pressed key', beam: 'Balance beam',
+};
+const SHADOW = {
+  light: '0 1px 0 rgba(20, 24, 40, .04), 0 8px 24px -12px rgba(20, 24, 40, .25)',
+  dark: '0 1px 0 rgba(0, 0, 0, .25), 0 10px 28px -14px rgba(0, 0, 0, .7)',
+};
+const DEFAULT_SCHEME = 'Navy & Marigold';
+
+const state = { scheme: DEFAULT_SCHEME, mode: 'both', edit: 'light', overrides: {} };
+
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+function tokensFor(name, mode) {
+  const base = Object.assign({}, SCHEMES[name][mode], ((state.overrides[name] || {})[mode]) || {});
+  const dark = mode === 'dark';
+  return Object.assign(base, {
+    'move-bg': hexA(base.move, dark ? 0.15 : 0.12),
+    'sel-bg': hexA(base.ink, dark ? 0.1 : 0.08),
+    'bad-bg': hexA(base.bad, dark ? 0.13 : 0.1),
+    shadow: SHADOW[mode],
+  });
+}
+function styleVars(t) { return Object.keys(t).map(k => `--${k}:${t[k]}`).join(';'); }
+
+// ---------- preview markup (mirrors the real app screens) ----------
+const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const ICON_BULB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/></svg>';
+const X = '<i class="x">x</i>', Y = '<i class="y">y</i>';
+const o = s => `<span class="o">${s}</span>`;
+function ring(p, cls) {
+  const C = 2 * Math.PI * 18;
+  return `<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--line)" stroke-width="4.5"/><circle cx="22" cy="22" r="18" fill="none" stroke="var(${cls})" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - p)).toFixed(1)}"/></svg>`;
+}
+
+function previewHTML(mode) {
+  const t = tokensFor(state.scheme, mode);
+  return `<div class="pv" style="${styleVars(t)}">
+    <div class="pv-tag"><span>${mode === 'dark' ? 'Dark' : 'Light'}</span><span>${state.scheme}</span></div>
+
+    <section class="pane wide stage" aria-label="Play screen">
+      <div class="bar">
+        <span class="ib">${ICON_X}</span>
+        <div class="track"><i class="done"></i><i class="done"></i><i class="rough"></i><i class="now"></i><i></i><i></i><i></i><i></i></div>
+        <span class="pill move">Solve for y</span>
+        <span class="hintb">${ICON_BULB}Hint</span>
+      </div>
+      <div class="eqgrid">
+        <div class="h l m">2${X}${o('+')}${Y}${o('+')}6</div><div class="h e">=</div><div class="h r m">17</div>
+        <div class="mv l m">−6</div><div></div><div class="mv r m">−6</div>
+        <div class="c l m">2${X}${o('+')}${Y}<span class="tok sel">${o('+')}6</span><span class="tok pending">${o('−')}6</span></div>
+        <div class="c e">=</div>
+        <div class="c r m">17<span class="tok pending">${o('−')}6</span></div>
+        <div class="beam"><span class="bl"></span><span class="pv0"></span></div>
+      </div>
+      <p class="status">Tidy up: tap two like terms on the same side to combine them.</p>
+    </section>
+
+    <section class="pane wide tray" aria-label="Move tray">
+      <div class="main2">
+        <div><span class="eyebrow">Your move</span><span class="lead">Do the same to both sides</span></div>
+        <div class="ops"><button class="op" tabindex="-1">+</button><button class="op on" tabindex="-1">−</button><button class="op" tabindex="-1">×</button><button class="op" tabindex="-1">÷</button></div>
+        <div class="prev"><span class="m">− 2${X}</span><span class="both">to both<br>sides</span></div>
+        <div class="err">Careful with the sign: that doubles the number instead of cancelling it.</div>
+        <button class="primary" tabindex="-1">Do it to both sides</button>
+      </div>
+      <div class="keypad">
+        <span class="key vk xk on m">x</span><span class="key vk yk m">y</span>
+        <span class="key m">7</span><span class="key m">8</span><span class="key m">9</span>
+        <span class="key m">4</span><span class="key m">5</span><span class="key m">6</span>
+        <span class="key m">1</span><span class="key press m">2</span><span class="key m">3</span>
+        <span class="key fn">(−)</span><span class="key m">0</span><span class="key fn">⌫</span>
+      </div>
+    </section>
+
+    <section class="pane home" aria-label="Home screen">
+      <h3>Hi there.</h3>
+      <div class="start"><div><b>8 problems</b><span>Focus: Systems of equations</span></div><button class="primary" tabindex="-1">Start</button></div>
+      <div class="skill"><span class="ring">${ring(0.95, '--good')}<span class="num">4</span></span><span class="nm">Two steps</span><span class="sm m">3${X}${o('+')}5${o('=')}20</span><span><span class="pill good">Mastered</span></span></div>
+      <div class="skill"><span class="ring">${ring(0.6, '--move')}<span class="num">12</span></span><span class="nm">Solve for y</span><span class="sm m">2${X}${o('+')}${Y}${o('=')}10</span><span><span class="pill move">Learning · 60%</span></span></div>
+      <div class="skill"><span class="ring">${ring(0.4, '--bad')}<span class="num">6</span></span><span class="nm">Negative x</span><span class="sm m">−${X}${o('+')}3${o('=')}8</span><span><span class="pill bad">Needs practice</span></span></div>
+    </section>
+
+    <section class="pane solved" aria-label="Solved state">
+      <div class="eqgrid" style="padding:0">
+        <div class="c l m">${X}</div><div class="c e">=</div><div class="c r m">3</div>
+        <div class="beam won"><span class="bl"></span><span class="pv0"></span></div>
+      </div>
+      <h4>Perfectly balanced!</h4>
+      <div class="ans m">${X}${o('=')}3,&nbsp; ${Y}${o('=')}5</div>
+      <div class="check m">Check: <span class="xv">3</span>${o('+')}<span class="yv">5</span>${o('=')}8 and 2·<span class="xv">3</span>${o('−')}<span class="yv">5</span>${o('=')}1 ✓</div>
+      <div class="chips2"><span class="pill">4 moves</span><span class="pill good">No slips</span><span class="pill x">1 hint</span></div>
+      <p class="status good" style="padding:0;text-align:left">Solved! Both equations balance.</p>
+    </section>
+  </div>`;
+}
+
+// ---------- controls ----------
+function renderSwatches() {
+  document.getElementById('swatches').innerHTML = Object.keys(SCHEMES).map(name => {
+    const l = tokensFor(name, 'light'), d = tokensFor(name, 'dark');
+    return `<button class="sw ${name === state.scheme ? 'on' : ''}" data-scheme="${name}" aria-pressed="${name === state.scheme}">
+      <span class="chips"><i class="paper" style="background:${l.paper}"></i><i style="background:${l.move}"></i><i style="background:${l.x}"></i><i style="background:${l.y}"></i><i style="background:${d.paper}"></i><i style="background:${d.move}"></i></span>
+      <span class="nm">${name}</span></button>`;
+  }).join('');
+}
+
+function renderTune() {
+  const mode = state.edit;
+  const base = SCHEMES[state.scheme][mode];
+  const cur = tokensFor(state.scheme, mode);
+  document.getElementById('tune').innerHTML = TOKENS.map(k => {
+    const mod = cur[k].toLowerCase() !== base[k].toLowerCase();
+    return `<label class="row ${mod ? 'mod' : ''}"><input type="color" id="tok-${mode}-${k}" data-tok="${k}" value="${cur[k]}"><span>${TOKEN_LABEL[k]}</span><code>${cur[k].toUpperCase()}</code></label>`;
+  }).join('');
+  document.querySelectorAll('#editSeg button').forEach(b => b.classList.toggle('on', b.dataset.edit === mode));
+}
+
+function renderPreview() {
+  const box = document.getElementById('previews');
+  box.className = 'previews' + (state.mode === 'both' ? ' both' : '');
+  const modes = state.mode === 'both' ? ['light', 'dark'] : [state.mode];
+  box.innerHTML = modes.map(previewHTML).join('');
+  document.getElementById('schemeName').textContent = state.scheme;
+  document.getElementById('schemeNote').textContent = SCHEMES[state.scheme].note;
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === state.mode));
+}
+
+function block(t, indent) {
+  const keys = TOKENS.concat(['move-bg', 'sel-bg', 'bad-bg', 'shadow']);
+  return keys.map(k => `${indent}--${k}: ${t[k]};`).join('\n');
+}
+
+function updatePrompt() {
+  const l = tokensFor(state.scheme, 'light'), d = tokensFor(state.scheme, 'dark');
+  const css = `:root {\n${block(l, '  ')}\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) {\n${block(d, '    ')}\n    color-scheme: dark;\n  }\n}\n:root[data-theme="dark"] {\n${block(d, '  ')}\n  color-scheme: dark;\n}`;
+  const ov = state.overrides[state.scheme] || {};
+  const changed = [];
+  ['light', 'dark'].forEach(m => {
+    const keys = Object.keys(ov[m] || {}).filter(k => ov[m][k].toLowerCase() !== SCHEMES[state.scheme][m][k].toLowerCase());
+    if (keys.length) changed.push(`${m} mode: ${keys.map(k => TOKEN_LABEL[k].toLowerCase()).join(', ')}`);
+  });
+  let text = `Switch Balance to the “${state.scheme}” color scheme (${SCHEMES[state.scheme].note.replace(/\.$/, '').toLowerCase()}). `;
+  if (changed.length) text += `I fine-tuned a few colors (${changed.join('; ')}), so use the values below exactly. `;
+  text += 'Replace the color tokens in css/app.css (the light :root block and both dark blocks) with these, keep the page background a plain solid color with no grid, color y with --y the same way x uses --x, and use --on-move for the text on primary buttons.';
+  document.getElementById('promptText').textContent = text;
+  document.getElementById('cssOut').textContent = css;
+}
+
+function updateAll() { renderSwatches(); renderTune(); renderPreview(); updatePrompt(); }
+
+document.addEventListener('click', e => {
+  const sw = e.target.closest('[data-scheme]');
+  if (sw) { state.scheme = sw.dataset.scheme; updateAll(); return; }
+  const md = e.target.closest('[data-mode]');
+  if (md) { state.mode = md.dataset.mode; if (state.mode !== 'both') state.edit = state.mode; updateAll(); return; }
+  const ed = e.target.closest('[data-edit]');
+  if (ed) { state.edit = ed.dataset.edit; renderTune(); return; }
+  if (e.target.id === 'resetTune') { delete state.overrides[state.scheme]; updateAll(); return; }
+  if (e.target.id === 'copy') {
+    const txt = document.getElementById('promptText').textContent + '\n\n' + document.getElementById('cssOut').textContent;
+    const btn = e.target;
+    const done = msg => { btn.textContent = msg; setTimeout(() => { btn.textContent = 'Copy'; }, 1400); };
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => done('Copied!'), () => { selectOut(); done('Selected'); });
+    else { selectOut(); done('Selected'); }
+  }
+});
+function selectOut() {
+  const r = document.createRange(); r.selectNodeContents(document.getElementById('cssOut'));
+  const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+}
+document.addEventListener('input', e => {
+  const k = e.target.dataset && e.target.dataset.tok;
+  if (!k) return;
+  const ov = state.overrides[state.scheme] = state.overrides[state.scheme] || {};
+  (ov[state.edit] = ov[state.edit] || {})[k] = e.target.value;
+  renderPreview(); updatePrompt(); renderSwatches();
+  const code = e.target.parentElement.querySelector('code');
+  if (code) code.textContent = e.target.value.toUpperCase();
+  e.target.parentElement.classList.add('mod');
+});
+
+updateAll();
+</script>

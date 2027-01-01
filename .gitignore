@@ -1,0 +1,11 @@
+# Build output: node tools/build-site.mjs, node tools/build.mjs
+dist/
+
+# Wrangler cache (holds account details)
+.wrangler/
+.dev.vars*
+.env*
+
+node_modules/
+.DS_Store
+Thumbs.db

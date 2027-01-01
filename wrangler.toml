@@ -1,0 +1,9 @@
+# Settings for the Cloudflare Pages project. The site is dist/site; functions/ becomes /api.
+name = "balance-algebra"
+pages_build_output_dir = "dist/site"
+compatibility_date = "2026-10-21"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "balance-algebra"
+database_id = "67ce8d84-fda6-46ad-8359-42c8aa4bf823"
